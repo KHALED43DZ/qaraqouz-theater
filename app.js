@@ -1,5 +1,5 @@
 /* منطق التطبيق 4.0: منشئ مسرحيات قراقوز */
-const VERSION = '4.2.0';
+const VERSION = '4.2.1';
 const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
