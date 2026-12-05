@@ -14,5 +14,45 @@
   "donkey",
   "cat"
  ],
- "cal": {}
+ "cal": {
+  "merchant": {
+   "mouthY": 0.75
+  },
+  "qadi": {
+   "mouthY": 0.75
+  },
+  "aiwaz": {
+   "mouthY": 0.75
+  },
+  "farmer": {
+   "mouthY": 0.75
+  },
+  "bey": {
+   "mouthY": 0.75
+  },
+  "qaraqouz": {
+   "mouthY": 0.82
+  },
+  "wife": {
+   "mouthY": 0.8
+  },
+  "granny": {
+   "mouthY": 0.78
+  },
+  "chaouch": {
+   "mouthY": 0.82
+  },
+  "jinn": {
+   "mouthY": 0.8
+  },
+  "child": {
+   "mouthY": 0.8
+  },
+  "donkey": {
+   "mouthY": 0.78
+  },
+  "cat": {
+   "mouthY": 0.78
+  }
+ }
 }
