@@ -61,3 +61,18 @@ input,select,textarea{font:inherit;font-size:14px;width:100%;padding:9px 11px;bo
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}.rv{display:flex;flex-direction:column;gap:6px}.rv img{width:100%;border-radius:10px;border:1px solid var(--line)}
 .fontprev{font-size:26px;font-weight:800;background:#222!important;color:#fff;padding:14px}.fontprev .act{color:#FFD400}
 input[type=color]{height:40px;padding:2px}input[type=file]{padding:8px}
+
+/* ورشة الشخصيات */
+.badge{display:inline-block;padding:1px 10px;border-radius:99px;font-size:12px;background:var(--line,#ddd);color:inherit}
+.badge.ok{background:#2e8b57;color:#fff}
+.wsRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 6px;border-top:1px solid rgba(128,128,128,.25)}
+.wsRow.on{background:rgba(229,38,43,.08);border-radius:10px}
+.wsRow .nm{flex:1;min-width:90px;font-weight:700}
+.wsStrip{width:100%;max-width:100%;background:#cfcfcf;border-radius:10px;margin-top:8px}
+.wsPrev{display:flex;justify-content:center;margin:8px 0}
+.wsPrev canvas{max-width:100%;border-radius:12px;border:1px solid rgba(128,128,128,.3)}
+.wsCtl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.wsCtl select{flex:1;min-width:90px}
+.sl{display:grid;grid-template-columns:110px 1fr 42px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.sl .val{font-size:11px;opacity:.7;direction:ltr}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;margin:6px 0}

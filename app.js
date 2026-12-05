@@ -1,5 +1,5 @@
 /* منطق التطبيق 4.0: منشئ مسرحيات قراقوز */
-const VERSION = '4.0.0';
+const VERSION = '4.2.0';
 const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -41,7 +41,7 @@ let running = null;
 
 /* ---------- عام ---------- */
 function toast(msg) { const t = el('div', { class: 'toast' }, msg); document.body.append(t); setTimeout(() => t.classList.add('show'), 10); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3400); }
-function show(view) { ['home', 'progress', 'settings'].forEach(v => $('#' + v).hidden = v !== view); window.scrollTo(0, 0); }
+function show(view) { ['home', 'progress', 'settings', 'workshop'].forEach(v => $('#' + v).hidden = v !== view); window.scrollTo(0, 0); }
 const fontsCfg = () => ({ body: `"${S.bodyFont}", "Cairo", sans-serif` });
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 async function wakeLock() { try { return await navigator.wakeLock?.request('screen'); } catch { return null; } }
@@ -344,6 +344,7 @@ function synthSpeech(text, base = 125) {
 /* ---------- ربط الأحداث ---------- */
 async function init() {
   $('#ver').textContent = 'v' + VERSION;
+  Rig.loadAll(DB, Cast.ids);
   $('#btnSettings').onclick = () => { buildSettings(); show('settings'); };
   $('#backFromSettings').onclick = () => { show('home'); renderHome(); };
   const st = $('#storyType'); Gemini.STORY_TYPES.forEach(([id, n]) => st.append(option(id, n, id === S.storyType)));
