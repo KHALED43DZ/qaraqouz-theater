@@ -17,7 +17,7 @@
 <div id="app">
   <header class="top">
     <div class="brand"><span class="logo">🎭</span><h1>مسرح قراقوز</h1></div>
-    <div class="verbox"><span id="ver">v4.0.0</span><button id="btnSettings" class="icon" aria-label="الإعدادات">⚙️</button></div>
+    <div class="verbox"><span id="ver">v4.2.0</span><button id="btnSettings" class="icon" aria-label="الإعدادات">⚙️</button></div>
   </header>
 
   <!-- الرئيسية -->
@@ -32,6 +32,8 @@
       <small>يكتب القصة ← يوزّع الأدوار ← يُنطق كل دمية بصوتها ← يصوّر العرض ← ينزّل</small>
     </button>
     <button id="demoBtn" class="btn ghost wide">🧪 تجربة بدون مفاتيح (صوت اصطناعي)</button>
+
+    <button id="wsOpen" class="btn ghost wide">🧍 ورشة الشخصيات (دمى من صورك)</button>
 
     <div id="unfinishedWrap" hidden><h2>مشاريع غير مكتملة</h2><div id="unfinished"></div></div>
     <div id="videosWrap" hidden><h2>فيديوهاتي</h2><div id="videos"></div></div>
@@ -49,6 +51,12 @@
     <div id="log" class="log"></div>
   </main>
 
+  <!-- ورشة الشخصيات -->
+  <main id="workshop" hidden>
+    <div class="bar"><button id="wsBack" class="btn small ghost">→ رجوع</button><h2>ورشة الشخصيات</h2></div>
+    <div id="wsBody"></div>
+  </main>
+
   <!-- الإعدادات -->
   <main id="settings" hidden>
     <div class="bar"><button id="backFromSettings" class="btn small ghost">→ رجوع</button><h2>الإعدادات</h2></div>
@@ -59,9 +67,11 @@
 <script src="stage.js"></script>
 <script src="theater.js"></script>
 <script src="cast.js"></script>
+<script src="rig.js"></script>
 <script src="db.js"></script>
 <script src="gemini.js"></script>
 <script src="recorder.js"></script>
 <script src="app.js"></script>
+<script src="workshop.js"></script>
 </body>
 </html>

@@ -526,6 +526,7 @@ const Theater = (() => {
   const HITF = t => Math.max(0, Math.sin(t * 6.5));
   const ACTS = ['none', 'hit', 'jump', 'hop', 'shake', 'spin', 'fall', 'peek'];
 
+  const itemFn = (ctx, name, x, y) => { if (ITEMS[name]) ITEMS[name](ctx, x, y); };
   function resolveActors(shot) {
     return (shot.actors || []).map((a, i) => ({ ...a, x: 40 + Math.min(1, Math.max(0, a.x ?? 0.5)) * 280, y: 0, seed: i * 1.7, facing: a.facing || (a.x > 0.5 ? 'left' : 'right') }));
   }
@@ -612,7 +613,8 @@ const Theater = (() => {
     actors.forEach(a => {
       const c = chars[a.id] || {}, st = puppetState(a, t, T, amp, shot.speaker === a.id, actors, shot), cf = c.age === 'child' ? 0.7 : 1, s = PUP_S * (a.scale || 1);
       ctx.save(); ctx.translate(a.x + st.dx, LEDGE + HIP * s * cf + st.dy + st.ry); ctx.rotate(st.rot); ctx.scale(s * st.sx, s);
-      drawActor(ctx, c, { ...a, x: 0, y: 0, pose: a.pose === 'sit' ? 'idle' : a.pose, scale: 1 }, T, amp, shot.speaker === a.id);
+      const aa = { ...a, x: 0, y: 0, pose: a.pose === 'sit' ? 'idle' : a.pose, scale: 1 };
+      if (!(typeof Rig !== 'undefined' && Rig.has(c.role) && Rig.draw(ctx, c, aa, POSE, T, amp, shot.speaker === a.id, itemFn))) drawActor(ctx, c, aa, T, amp, shot.speaker === a.id);
       ctx.restore();
       if (a.act === 'hit' || actors.some(b => b.act === 'hit' && b.target === a.id)) {
         const victim = actors.find(b => b.act === 'hit' && b.target === a.id);
@@ -633,5 +635,5 @@ const Theater = (() => {
     ctx.restore();
   }
 
-  return { draw, BG: Object.keys(BG).filter(k => !k.startsWith('_')), PROPS: Object.keys(PROPS), POSE_NAMES, EXPR_NAMES, SKIN, TIMES, HEADS, SPECIES, ITEMS: Object.keys(ITEMS), WEATHER, ACTS, GARBS: ['none', 'burnous', 'vest'] };
+  return { draw, _POSE: POSE, itemFn, BG: Object.keys(BG).filter(k => !k.startsWith('_')), PROPS: Object.keys(PROPS), POSE_NAMES, EXPR_NAMES, SKIN, TIMES, HEADS, SPECIES, ITEMS: Object.keys(ITEMS), WEATHER, ACTS, GARBS: ['none', 'burnous', 'vest'] };
 })();
