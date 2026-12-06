@@ -111,6 +111,31 @@ const Rig = (() => {
     const r = roles[role], parts = {}; for (const n of PART_NAMES) parts[n] = await toBlob(r.raw[n]);
     await DB.put('assets', { id: 'rig:' + role, parts, cal: r.cal });
   }
+  // معايرة خفيفة منفصلة (تُطبَّق فوق الدمى الجاهزة والمرفوعة)
+  async function saveCal(DB, role) {
+    const d = (await DB.get('assets', 'cal')) || { id: 'cal', roles: {} }; d.roles = d.roles || {};
+    d.roles[role] = { ...roles[role].cal }; await DB.put('assets', d);
+  }
+  async function exportBackup(DB, withImages) {
+    const d = (await DB.get('assets', 'cal')) || { roles: {} }, out = { app: 'qaraqouz-workshop', v: 1, cal: { ...d.roles } };
+    for (const k in roles) out.cal[k] = { ...roles[k].cal };
+    if (withImages) {
+      const u = b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); });
+      out.images = { roles: {}, faces: null };
+      for (const k of Object.keys(roles)) { const r = await DB.get('assets', 'rig:' + k); if (r) { out.images.roles[k] = {}; for (const n of PART_NAMES) out.images.roles[k][n] = await u(r.parts[n]); } }
+      const f = await DB.get('assets', 'faces'); if (f) out.images.faces = { eyes: await Promise.all(f.eyes.map(u)), mouths: await Promise.all(f.mouths.map(u)) };
+    }
+    return new Blob([JSON.stringify(out)], { type: 'application/json' });
+  }
+  async function importBackup(DB, text) {
+    const j = JSON.parse(text); if (j.app !== 'qaraqouz-workshop') throw new Error('ملف غير صالح');
+    const b = u => fetch(u).then(r => r.blob());
+    if (j.images) {
+      if (j.images.faces) await DB.put('assets', { id: 'faces', eyes: await Promise.all(j.images.faces.eyes.map(b)), mouths: await Promise.all(j.images.faces.mouths.map(b)) });
+      for (const k in j.images.roles) { const parts = {}; for (const n of PART_NAMES) parts[n] = await b(j.images.roles[k][n]); await DB.put('assets', { id: 'rig:' + k, parts, cal: j.cal[k] || {} }); }
+    }
+    await DB.put('assets', { id: 'cal', roles: j.cal || {} });
+  }
   async function saveFaces(DB) { await DB.put('assets', { id: 'faces', eyes: await Promise.all(faces.eyes.map(toBlob)), mouths: await Promise.all(faces.mouths.map(toBlob)) }); }
   async function blobCanvas(b) { const i = await createImageBitmap(b), c = cv(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); return c; }
   async function loadBuiltin(base = 'rigs/') {
@@ -126,6 +151,8 @@ const Rig = (() => {
     try {
       const f = await DB.get('assets', 'faces'); if (f) setFaces({ eyes: await Promise.all(f.eyes.map(blobCanvas)), mouths: await Promise.all(f.mouths.map(blobCanvas)) });
       for (const role of roleIds) { const r = await DB.get('assets', 'rig:' + role); if (r) { const parts = {}; for (const n of PART_NAMES) parts[n] = await blobCanvas(r.parts[n]); setRole(role, parts, r.cal); } }
+      const c = await DB.get('assets', 'cal');
+      if (c) for (const role in c.roles) if (roles[role]) setRole(role, roles[role].raw, c.roles[role]);
     } catch (e) { console.warn('rig load', e); }
   }
   async function remove(DB, role) { delete roles[role]; await DB.del('assets', 'rig:' + role); }
@@ -198,5 +225,5 @@ const Rig = (() => {
     return true;
   }
 
-  return { PART_NAMES, PART_AR, DEFAULT_CAL, roles, sliceParts, sliceFaces, setRole, setFaces, has, save, saveFaces, loadAll, loadBuiltin, remove, draw, get faces() { return faces; } };
+  return { PART_NAMES, PART_AR, DEFAULT_CAL, roles, sliceParts, sliceFaces, setRole, setFaces, has, save, saveCal, exportBackup, importBackup, saveFaces, loadAll, loadBuiltin, remove, draw, get faces() { return faces; } };
 })();

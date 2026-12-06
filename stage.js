@@ -40,7 +40,7 @@ const Stage = (() => {
 
   function captions(ctx, W, H, shot, t, info) {
     const ws = shot._words; if (!ws || !ws.length) return;
-    const k = W / 360, rtl = /[؀-ۿ]/.test(shot.narration);
+    const k = W < H ? W / 360 : H / 640, rtl = /[؀-ۿ]/.test(shot.narration);
     // تقسيم إلى مجموعات من 3 كلمات (أو أقل إذا طالت)
     if (!shot._chunks) {
       const ch = []; let cur = [];

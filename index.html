@@ -17,13 +17,14 @@
 <div id="app">
   <header class="top">
     <div class="brand"><span class="logo">🎭</span><h1>مسرح قراقوز</h1></div>
-    <div class="verbox"><span id="ver">v4.2.1</span><button id="btnSettings" class="icon" aria-label="الإعدادات">⚙️</button></div>
+    <div class="verbox"><span id="ver">v4.3.0</span><button id="btnSettings" class="icon" aria-label="الإعدادات">⚙️</button></div>
   </header>
 
   <!-- الرئيسية -->
   <main id="home">
     <section class="card pick">
       <label class="field"><span>🎭 نوع القصة</span><select id="storyType"></select><small id="typeHint"></small></label>
+      <label class="field"><span>📐 شكل الفيديو</span><select id="orient"><option value="portrait">عمودي 9:16 (تيك توك / ريلز)</option><option value="landscape">أفقي 16:9 (يوتيوب)</option></select></label>
       <label class="field"><span>💡 فكرة اختيارية</span><input id="idea" placeholder="مثال: قراقوز يبيع الهواء في السوق (اتركه فارغاً ليختار Gemini)"></label>
     </section>
     <button id="newVideo" class="hero">

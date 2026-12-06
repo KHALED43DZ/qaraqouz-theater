@@ -527,8 +527,9 @@ const Theater = (() => {
   const ACTS = ['none', 'hit', 'jump', 'hop', 'shake', 'spin', 'fall', 'peek'];
 
   const itemFn = (ctx, name, x, y) => { if (ITEMS[name]) ITEMS[name](ctx, x, y); };
+  let WU = WW; const xw = x => WU <= WW + 1 ? 40 + x * 280 : WU / 2 + (x - 0.5) * 620;
   function resolveActors(shot) {
-    return (shot.actors || []).map((a, i) => ({ ...a, x: 40 + Math.min(1, Math.max(0, a.x ?? 0.5)) * 280, y: 0, seed: i * 1.7, facing: a.facing || (a.x > 0.5 ? 'left' : 'right') }));
+    return (shot.actors || []).map((a, i) => ({ ...a, x: xw(Math.min(1, Math.max(0, a.x ?? 0.5))), y: 0, seed: i * 1.7, facing: a.facing || (a.x > 0.5 ? 'left' : 'right') }));
   }
 
   function puppetState(a, t, T, amp, speaking, all, shot) {
@@ -552,8 +553,8 @@ const Theater = (() => {
   function puppetCam(shot, actors, t) {
     const type = shot.shot || 'medium', p = clamp01(t / Math.max(0.1, shot._dur || 3)), e = ease(p);
     const target = actors.find(a => a.id === shot.speaker) || actors[0];
-    let z = type === 'wide' ? 1.0 : type === 'close' ? 1.45 : 1.1, fx = 180;
-    if (actors.length) { const cx = actors.reduce((s, a) => s + a.x, 0) / actors.length; fx = type === 'close' ? target.x : type === 'medium' ? (actors.length > 1 ? cx : target.x) : 180 + (cx - 180) * 0.3; }
+    const L = WU > WW + 1; let z = (type === 'wide' ? 1.0 : type === 'close' ? 1.45 : 1.1) * (L ? 1.35 : 1), fx = WU / 2;
+    if (actors.length) { const cx = actors.reduce((s, a) => s + a.x, 0) / actors.length; fx = type === 'close' ? target.x : type === 'medium' ? (actors.length > 1 ? cx : target.x) : WU / 2 + (cx - WU / 2) * 0.3; }
     let dx = 0;
     switch (shot.camera) {
       case 'zoomOut': z *= 1.12 - 0.12 * e; break;
@@ -562,14 +563,14 @@ const Theater = (() => {
       case 'shake': z *= 1.05; dx = Math.sin(t * 41) * 2.5 + Math.sin(t * 23) * 1.5; break;
       default: z *= 1 + 0.1 * e;
     }
-    fx += dx; fx = Math.min(WW - 180 / z, Math.max(180 / z, fx));
+    fx += dx; fx = Math.min(WU - WU / 2 / z, Math.max(WU / 2 / z, fx));
     return { z, fx };
   }
 
   function curtains(ctx, open) {
-    const w = 46 + (190 - 46) * (1 - open);
+    const g0 = WU > WW + 1 ? 80 : 46, w = g0 + (WU / 2 + 8 - g0) * (1 - open);
     [0, 1].forEach(side => {
-      ctx.save(); if (side) { ctx.translate(WW, 0); ctx.scale(-1, 1); }
+      ctx.save(); if (side) { ctx.translate(WU, 0); ctx.scale(-1, 1); }
       const n = Math.max(3, Math.round(w / 16)), gr = ctx.createLinearGradient(0, 0, w, 0);
       for (let i = 0; i <= n * 2; i++) gr.addColorStop(i / (n * 2), i % 2 ? '#c42a35' : '#7a1219');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, w, LEDGE); ctx.beginPath(); ctx.moveTo(w, 0); ctx.lineTo(w, LEDGE); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 2; ctx.stroke();
@@ -580,36 +581,47 @@ const Theater = (() => {
 
   function frame(ctx) {
     // أعمدة خشبية
-    [0, WW - 9].forEach(x => { const g = ctx.createLinearGradient(x, 0, x + 9, 0); g.addColorStop(0, '#3a2010'); g.addColorStop(0.5, '#7a4a24'); g.addColorStop(1, '#3a2010'); ctx.fillStyle = g; ctx.fillRect(x, 0, 9, LEDGE); });
+    [0, WU - 9].forEach(x => { const g = ctx.createLinearGradient(x, 0, x + 9, 0); g.addColorStop(0, '#3a2010'); g.addColorStop(0.5, '#7a4a24'); g.addColorStop(1, '#3a2010'); ctx.fillStyle = g; ctx.fillRect(x, 0, 9, LEDGE); });
     // قماش علوي مزخرف
-    ctx.fillStyle = '#8e1620'; ctx.fillRect(0, 12, WW, 44);
-    for (let x = 0; x < WW; x += 40) { ctx.beginPath(); ctx.arc(x + 20, 56, 20, 0, Math.PI); ctx.closePath(); fillStroke(ctx, '#a51d28', 2.5); ell(ctx, x + 20, 70, 3, 3, '#e0b04a', 1.5); }
-    ctx.fillStyle = '#e0b04a'; ctx.fillRect(0, 44, WW, 5);
-    const bg = ctx.createLinearGradient(0, 0, 0, 14); bg.addColorStop(0, '#5a3418'); bg.addColorStop(1, '#2e1a0c'); ctx.fillStyle = bg; ctx.fillRect(0, 0, WW, 14);
-    ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(WW, 14); ctx.strokeStyle = '#e0b04a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#8e1620'; ctx.fillRect(0, 12, WU, 44);
+    for (let x = 0; x < WU; x += 40) { ctx.beginPath(); ctx.arc(x + 20, 56, 20, 0, Math.PI); ctx.closePath(); fillStroke(ctx, '#a51d28', 2.5); ell(ctx, x + 20, 70, 3, 3, '#e0b04a', 1.5); }
+    ctx.fillStyle = '#e0b04a'; ctx.fillRect(0, 44, WU, 5);
+    const bg = ctx.createLinearGradient(0, 0, 0, 14); bg.addColorStop(0, '#5a3418'); bg.addColorStop(1, '#2e1a0c'); ctx.fillStyle = bg; ctx.fillRect(0, 0, WU, 14);
+    ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(WU, 14); ctx.strokeStyle = '#e0b04a'; ctx.lineWidth = 2; ctx.stroke();
     // الكاونتر الخشبي
-    const cg = ctx.createLinearGradient(0, LEDGE, 0, WH); cg.addColorStop(0, '#9a5e2e'); cg.addColorStop(0.08, '#7a4620'); cg.addColorStop(1, '#4a2a12'); ctx.fillStyle = cg; ctx.fillRect(0, LEDGE, WW, WH - LEDGE);
-    ctx.fillStyle = '#c98a4a'; ctx.fillRect(0, LEDGE, WW, 6); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, LEDGE + 6, WW, 3);
+    const cg = ctx.createLinearGradient(0, LEDGE, 0, WH); cg.addColorStop(0, '#9a5e2e'); cg.addColorStop(0.08, '#7a4620'); cg.addColorStop(1, '#4a2a12'); ctx.fillStyle = cg; ctx.fillRect(0, LEDGE, WU, WH - LEDGE);
+    ctx.fillStyle = '#c98a4a'; ctx.fillRect(0, LEDGE, WU, 6); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, LEDGE + 6, WU, 3);
     const cols = ['#1f5f9a', '#2e8b57', '#d9a02b', '#c8453a'];
-    for (let i = 0; i < 20; i++) { const x = i * 18; rect(ctx, x, LEDGE + 12, 18, 18, '#f4efe2', 1.2, 0); ctx.save(); ctx.translate(x + 9, LEDGE + 21); ctx.rotate(Math.PI / 4); ctx.fillStyle = cols[i % 4]; ctx.fillRect(-5, -5, 10, 10); ctx.rotate(Math.PI / 4); ctx.fillStyle = cols[(i + 1) % 4]; ctx.fillRect(-4, -4, 8, 8); ctx.restore(); }
-    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; for (let y = LEDGE + 44; y < WH; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WW, y); ctx.stroke(); }
+    for (let i = 0; i < Math.ceil(WU / 18); i++) { const x = i * 18; rect(ctx, x, LEDGE + 12, 18, 18, '#f4efe2', 1.2, 0); ctx.save(); ctx.translate(x + 9, LEDGE + 21); ctx.rotate(Math.PI / 4); ctx.fillStyle = cols[i % 4]; ctx.fillRect(-5, -5, 10, 10); ctx.rotate(Math.PI / 4); ctx.fillStyle = cols[(i + 1) % 4]; ctx.fillRect(-4, -4, 8, 8); ctx.restore(); }
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; for (let y = LEDGE + 44; y < WH; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WU, y); ctx.stroke(); }
   }
 
   function stars5(ctx, x, y, r, rot) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = '#ffd400'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.5; ctx.stroke(); }
 
+  // الخلفية: في الأفقي تُكرَّر بالمرآة لتغطي العرض دون فواصل
+  function drawBG(ctx, fn, T, tod) {
+    if (WU <= WW + 1) { fn(ctx, T, tod); return; }
+    const ox = (WU - WW) / 2, n = Math.ceil(ox / WW);
+    for (let i = -n; i <= n; i++) {
+      const x0 = ox + i * WW; if (x0 + WW < 0 || x0 > WU) continue;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0 - (i === -n ? 400 : 0), -400, WW + (i === -n ? 400 : 0) + (i === n ? 400 : 0), 1600); ctx.clip();
+      if (Math.abs(i) % 2) { ctx.translate(x0 + WW, 0); ctx.scale(-1, 1); } else ctx.translate(x0, 0);
+      fn(ctx, T, tod); ctx.restore();
+    }
+  }
   // t: زمن محلي، amp: شدة الصوت 0..1
   function draw(ctx, W, H, shot, t, o) {
-    const T = o.globalT || t; CT = T; const k = W / WW, actors = resolveActors(shot), chars = shot._chars || {}, amp = o.amp || 0, dur = shot._dur || 3;
+    const T = o.globalT || t; CT = T; const k = H / WH; WU = W / k; const actors = resolveActors(shot), chars = shot._chars || {}, amp = o.amp || 0, dur = shot._dur || 3;
     const cam = puppetCam(shot, actors, t);
     ctx.save(); ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H);
     // النافذة (داخل الإطار)
     ctx.save(); ctx.beginPath(); ctx.rect(0, WIN_T * k, W, (LEDGE - WIN_T) * k); ctx.clip();
     ctx.save(); ctx.translate(W / 2, LEDGE * k); ctx.scale(cam.z * k, cam.z * k); ctx.translate(-cam.fx, -LEDGE);
     const tod = shot.time || 'day';
-    (BG[shot.bg] || BG.casbah)(ctx, T, tod);
-    if (tod === 'night') { ctx.fillStyle = 'rgba(10,22,60,.42)'; ctx.fillRect(-120, -200, WW + 240, WH + 300); }
-    else if (tod === 'dusk') { ctx.fillStyle = 'rgba(240,120,60,.14)'; ctx.fillRect(-120, -200, WW + 240, WH + 300); }
-    (shot.props || []).forEach(p => { if (!PROPS[p.type]) return; const px = 40 + (p.x ?? 0.5) * 280, py = p.y || GROUND; if (p.facing === 'left') { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); PROPS[p.type](ctx, 0, py); ctx.restore(); } else PROPS[p.type](ctx, px, py); });
+    drawBG(ctx, BG[shot.bg] || BG.casbah, T, tod);
+    if (tod === 'night') { ctx.fillStyle = 'rgba(10,22,60,.42)'; ctx.fillRect(-400, -200, WU + 800, WH + 300); }
+    else if (tod === 'dusk') { ctx.fillStyle = 'rgba(240,120,60,.14)'; ctx.fillRect(-400, -200, WU + 800, WH + 300); }
+    (shot.props || []).forEach(p => { if (!PROPS[p.type]) return; const px = xw(p.x ?? 0.5), py = p.y || GROUND; if (p.facing === 'left') { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); PROPS[p.type](ctx, 0, py); ctx.restore(); } else PROPS[p.type](ctx, px, py); });
     actors.forEach(a => {
       const c = chars[a.id] || {}, st = puppetState(a, t, T, amp, shot.speaker === a.id, actors, shot), cf = c.age === 'child' ? 0.7 : 1, s = PUP_S * (a.scale || 1);
       ctx.save(); ctx.translate(a.x + st.dx, LEDGE + HIP * s * cf + st.dy + st.ry); ctx.rotate(st.rot); ctx.scale(s * st.sx, s);
@@ -625,8 +637,8 @@ const Theater = (() => {
     if (shot.weather && shot.weather !== 'none') weather(ctx, W, H, shot.weather, T);
     // إضاءة المسرح: ضوء أمامي دافئ + تعتيم الأطراف
     ctx.save(); ctx.scale(k, k);
-    const fl = ctx.createLinearGradient(0, LEDGE, 0, LEDGE - 170); fl.addColorStop(0, 'rgba(255,190,100,.32)'); fl.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = fl; ctx.fillRect(0, LEDGE - 170, WW, 170);
-    const vg = ctx.createRadialGradient(180, 330, 130, 180, 330, 340); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)'); ctx.fillStyle = vg; ctx.fillRect(0, WIN_T, WW, LEDGE - WIN_T);
+    const fl = ctx.createLinearGradient(0, LEDGE, 0, LEDGE - 170); fl.addColorStop(0, 'rgba(255,190,100,.32)'); fl.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = fl; ctx.fillRect(0, LEDGE - 170, WU, 170);
+    const vg = ctx.createRadialGradient(WU / 2, 330, 130, WU / 2, 330, Math.max(340, WU * 0.55)); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)'); ctx.fillStyle = vg; ctx.fillRect(0, WIN_T, WU, LEDGE - WIN_T);
     ctx.restore();
     ctx.restore();
     // الإطار والستارة

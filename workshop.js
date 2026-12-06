@@ -9,7 +9,7 @@
   ];
   const err = e => toast('⚠️ ' + (e.message || e));
 
-  function pickFile(cb) { const i = el('input', { type: 'file', accept: 'image/*' }); i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
+  function pickFile(cb, acc) { const i = el('input', { type: 'file', accept: acc || 'image/*' }); i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
 
   function facesStrip() {
     const f = Rig.faces, c = el('canvas', { class: 'wsStrip' }); c.width = 900; c.height = 150; const x = c.getContext('2d'); if (!f) return null;
@@ -34,6 +34,12 @@
         has ? el('button', { class: 'btn small danger', onclick: async () => { if (confirm('حذف دمية ' + Cast.roleName(r) + '؟')) { await Rig.remove(DB, r); if (sel === r) sel = null; render(); } } }, '✕') : ''));
     });
     body.append(list);
+    const dl = (blob, name) => { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); };
+    body.append(el('div', { class: 'card' }, el('b', {}, '🗄️ نسخة احتياطية للورشة'), el('small', {}, ' — احفظ معايرتك لتستعيدها بعد مسح بيانات المتصفح أو على جهاز آخر'),
+      el('div', { class: 'row' },
+        el('button', { class: 'btn small', onclick: async () => { try { dl(await Rig.exportBackup(DB, false), 'qaraqouz-workshop-settings.json'); toast('✓ حُفظت المعايرة'); } catch (e) { err(e); } } }, '💾 نسخة المعايرة (خفيفة)'),
+        el('button', { class: 'btn small ghost', onclick: async () => { try { dl(await Rig.exportBackup(DB, true), 'qaraqouz-workshop-full.json'); toast('✓ حُفظت النسخة الكاملة'); } catch (e) { err(e); } } }, '📦 نسخة كاملة مع الصور'),
+        el('button', { class: 'btn small ghost', onclick: () => pickFile(async f => { try { await Rig.importBackup(DB, await f.text()); await Rig.loadAll(DB, Cast.ids); toast('✓ استُعيدت الإعدادات'); render(); } catch (e) { err(e); } }, '.json,application/json') }, '⬆ استعادة نسخة'))));
     if (sel && Rig.roles[sel]) editor(sel);
     cancelAnimationFrame(raf); if (sel && Rig.roles[sel]) loop();
   }
@@ -51,7 +57,7 @@
     });
     const pf = el('input', { type: 'checkbox', checked: r.cal.palmFlip, onchange: e => { r.cal.palmFlip = e.target.checked; Rig.setRole(role, r.raw, r.cal); } });
     card.append(el('label', { class: 'chk' }, pf, ' اقلب صورة الكف المرفوعة (إن ظهرت مقلوبة)'),
-      el('div', { class: 'row' }, el('button', { class: 'btn', onclick: async () => { await Rig.save(DB, role); toast('💾 حُفظت المعايرة'); } }, '💾 حفظ المعايرة'), el('button', { class: 'btn ghost', onclick: () => { Object.assign(Rig.roles[role].cal, Rig.DEFAULT_CAL); Rig.setRole(role, Rig.roles[role].raw, Rig.roles[role].cal); render(); } }, 'إعادة الضبط')));
+      el('div', { class: 'row' }, el('button', { class: 'btn', onclick: async () => { await Rig.saveCal(DB, role); toast('💾 حُفظت المعايرة'); } }, '💾 حفظ المعايرة'), el('button', { class: 'btn ghost', onclick: () => { Object.assign(Rig.roles[role].cal, Rig.DEFAULT_CAL); Rig.setRole(role, Rig.roles[role].raw, Rig.roles[role].cal); render(); } }, 'إعادة الضبط')));
     body.append(card);
   }
   function loop() {

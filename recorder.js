@@ -150,7 +150,7 @@ const Recorder = (() => {
   }
 
   async function render({ project, K, S, fonts, canvas, music, onProgress, onMode, signal }) {
-    const [W, H] = SIZES[S.quality] || SIZES['720'], fps = +S.fps || 30;
+    const sz = SIZES[S.quality] || SIZES['720'], land = project.orient === 'landscape', [W, H] = land ? [sz[1], sz[0]] : sz, fps = +S.fps || 30;
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
     await ensureFonts(fonts);

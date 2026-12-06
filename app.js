@@ -1,5 +1,5 @@
 /* منطق التطبيق 4.0: منشئ مسرحيات قراقوز */
-const VERSION = '4.2.1';
+const VERSION = '4.3.0';
 const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -168,7 +168,7 @@ function buildSettings() {
   bind(styleSel, 'style');
   const lang = el('select', {}, LANGS.map(([c, n]) => option(c, n, c === S.lang))), reg = el('select', {}, REGIONS.map(([c, n]) => option(c, n, c === S.region)));
   sec('🎭 المسرحية', field('لغة الحوار', bind(lang, 'lang'), 'الدارجة الجزائرية تناسب القراقوز أكثر.'), field('بلد الجمهور (للبحث عن الترند)', bind(reg, 'region')),
-    field('مدة المسرحية المستهدفة (ثانية)', bind(el('input', { type: 'number', min: 40, max: 240, value: S.targetSeconds }), 'targetSeconds', true)),
+    field('مدة المسرحية المستهدفة (ثانية)', bind(el('input', { type: 'number', min: 40, max: 300, value: S.targetSeconds }), 'targetSeconds', true)),
     field('أسلوب الراوي (التمهيد والخاتمة)', styleSel));
   // أصوات الشخصيات
   const rv = el('div', { class: 'rolevoices' });
@@ -235,8 +235,10 @@ async function start(project) {
   if (running) return toast('هناك مسرحية قيد الإنشاء الآن');
   const demo = project?.demo;
   if (!demo && !keysOf(S.analysisKeys).length && !keysOf(S.voiceKeysText).length) { toast('أضف مفاتيح Gemini في الإعدادات أولاً'); show('settings'); return; }
-  project = project || { id: uid(), created: Date.now(), updated: Date.now(), status: 'running', topic: '', shots: null, trendText: '', storyType: S.storyType || 'free', idea: ($('#idea')?.value || '').trim() };
+  project = project || { id: uid(), created: Date.now(), updated: Date.now(), status: 'running', topic: '', shots: null, trendText: '', storyType: S.storyType || 'free', orient: S.orient === 'landscape' ? 'landscape' : 'portrait', idea: ($('#idea')?.value || '').trim() };
   if (project.shots && project.style !== 'puppet' && !demo) { project.shots = null; project.audio = []; project.trendText = ''; }
+  project.orient = project.orient || 'portrait';
+  { const pc = $('#previewCanvas'), L = project.orient === 'landscape'; pc.style.aspectRatio = L ? '16/9' : '9/16'; pc.style.maxWidth = L ? '520px' : '300px'; }
   project.status = 'running'; project.reason = ''; project.mode = 'theater';
   const ctrl = new AbortController(); running = { ctrl, project };
   show('progress'); ui.init(project);
@@ -259,7 +261,7 @@ async function start(project) {
     // 2) المسرحية
     if (!project.shots) {
       ui.step('script', 'active'); ui.beacon(true, `${S.analysisModel} يكتب المسرحية…`); log('✍️ أكتب المسرحية وأوزّع الأدوار…');
-      const r = demo ? Gemini.normalizePuppet(DEMO_P) : await Gemini.scriptPuppet(P.analysis, S, { trendText: project.trendText, idea: project.idea, type: project.storyType }, { signal: ctrl.signal, log });
+      const r = demo ? Gemini.normalizePuppet(DEMO_P) : await Gemini.scriptPuppet(P.analysis, S, { trendText: project.trendText, idea: project.idea, type: project.storyType, avoid: [...(await DB.all('videos').catch(() => [])), ...(await DB.all('projects').catch(() => [])).filter(p => p.id !== project.id)].filter(p => p.topic).sort((x, y) => (y.created || 0) - (x.created || 0)).slice(0, 10).map(p => p.topic) }, { signal: ctrl.signal, log });
       Object.assign(project, { topic: r.topic, style: r.style, characters: r.characters, shots: r.shots, audio: [] });
       await save(project); $('#pTitle').textContent = project.topic;
       ui.step('script', 'done', `${r.shots.length} مشهد`); log(`✅ المسرحية جاهزة: ${project.topic} — ${r.shots.length} مشهد، ${r.characters.map(c => c.name).join('، ')}`);
@@ -349,9 +351,12 @@ async function init() {
   $('#backFromSettings').onclick = () => { show('home'); renderHome(); };
   const st = $('#storyType'); Gemini.STORY_TYPES.forEach(([id, n]) => st.append(option(id, n, id === S.storyType)));
   const hint = () => { $('#typeHint').textContent = Gemini.typeInfo(S.storyType)[2]; }; hint();
+  const ori = $('#orient'); ori.value = S.orient === 'landscape' ? 'landscape' : 'portrait';
+  const fit = () => { $('#previewCanvas').style.aspectRatio = ori.value === 'landscape' ? '16/9' : '9/16'; $('#previewCanvas').style.maxWidth = ori.value === 'landscape' ? '520px' : '300px'; }; fit();
+  ori.addEventListener('change', () => { S.orient = ori.value; Settings.save(S); fit(); });
   st.addEventListener('change', () => { S.storyType = st.value; Settings.save(S); hint(); });
   $('#newVideo').onclick = () => start(null);
-  $('#demoBtn').onclick = () => start({ id: uid(), created: Date.now(), updated: Date.now(), status: 'running', topic: '', shots: null, demo: true });
+  $('#demoBtn').onclick = () => start({ id: uid(), created: Date.now(), updated: Date.now(), status: 'running', topic: '', shots: null, demo: true, orient: S.orient === 'landscape' ? 'landscape' : 'portrait' });
   $('#stopBtn').onclick = () => running?.ctrl.abort();
   $('#backHome').onclick = () => { show('home'); renderHome(); };
   $('#doneBack').onclick = () => { show('home'); renderHome(); };
